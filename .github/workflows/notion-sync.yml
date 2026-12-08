@@ -17,3 +17,4 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}              # Secrets에 저장한 노션 토큰
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}  # Secrets에 저장한 DB ID
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}              # 커밋 파일 목록 조회용 — 깃허브가 자동으로 만들어 주는 토큰이라 따로 등록할 필요 없음
