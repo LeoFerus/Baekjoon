@@ -36,11 +36,17 @@ def main():
     for commit in event.get("commits", []):                          # 한 번에 여러 커밋이 올 수도 있어서 반복
         m = MSG_RE.match(commit["message"])                          # 백준허브 커밋인지 정규식으로 판별
         if not m:
-            continue                                                 # 직접 한 커밋(README 수정 등)은 건너뜀
+            print(f"skip: 백준허브 커밋 아님 → {commit['message'][:60]}")  # 직접 한 커밋(README 수정 등)은 건너뜀
+            continue
 
-        code_files = [p for p in commit.get("added", []) + commit.get("modified", [])
-                      if os.path.splitext(p)[1] in EXT_LANG]          # 예: ["백준/Gold/12865. 평범한 배낭/평범한 배낭.java"]
+        print(f"백준허브 커밋 발견: {commit['message']}")              # 로그에 어떤 커밋을 처리하는지 남김
+        gh = requests.get(f"https://api.github.com/repos/{REPO}/commits/{commit['id']}",   # 이 커밋에서 바뀐 파일 목록을 깃허브에 직접 물어봄
+                          headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"})  # Actions가 주는 기본 토큰
+        gh.raise_for_status()
+        changed = [f["filename"] for f in gh.json().get("files", [])]  # 예: ["백준/Bronze/15552. 빠른 A＋B/README.md", "백준/Bronze/15552. 빠른 A＋B/빠른 A＋B.java"]
+        code_files = [p for p in changed if os.path.splitext(p)[1] in EXT_LANG]  # 코드 파일만 남김 → [".../빠른 A＋B.java"]
         if not code_files:
+            print(f"skip: 코드 파일을 못 찾음. 바뀐 파일 = {changed}")   # 왜 건너뛰었는지 로그에 남김
             continue
         path = code_files[0]
         parts = path.split("/")                                      # ["백준", "Gold", "12865. 평범한 배낭", "평범한 배낭.java"]
