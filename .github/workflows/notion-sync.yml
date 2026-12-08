@@ -1,0 +1,19 @@
+name: BaekjoonHub to Notion            # Actions 탭에 보이는 이름
+
+on:
+  push:
+    branches: [main]                   # main에 푸시될 때마다 실행 (백준허브 업로드 = 푸시)
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest             # 깃허브가 빌려주는 리눅스 서버에서 실행
+    steps:
+      - uses: actions/checkout@v4      # 레포 코드 내려받기 (notion_sync.py를 쓰려고)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests      # 스크립트가 쓰는 라이브러리 설치
+      - run: python .github/scripts/notion_sync.py
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}              # Secrets에 저장한 노션 토큰
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}  # Secrets에 저장한 DB ID
