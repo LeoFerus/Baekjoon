@@ -1,14 +1,18 @@
 # [Bronze V] N 찍기 - 2741 
 
-[문제 링크](https://www.acmicpc.net/problem/2741) 
+[문제 링크](https://acmicpc.net/problem/2741) 
 
 ### 성능 요약
 
-메모리: 32424 KB, 시간: 1028 ms
+메모리: 21048 KB, 시간: 227 ms, 언어: Java 11
 
 ### 분류
 
-구현(implementation)
+구현
+
+### 제출 일자
+
+2026년 12월 08일 17:46:42
 
 ### 문제 설명
 
