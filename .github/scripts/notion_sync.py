@@ -29,6 +29,20 @@ def already_exists(platform, number):
     return len(r.json()["results"]) > 0
 
 
+def read_tags(readme_path, sha):
+    """백준허브 README의 '### 분류' 칸을 읽어서 태그 목록으로 돌려줌"""
+    r = requests.get(f"https://api.github.com/repos/{REPO}/contents/{requests.utils.quote(readme_path)}",  # README 파일 내용 요청
+                     params={"ref": sha},                                    # 이 커밋 시점의 README
+                     headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                              "Accept": "application/vnd.github.raw"})     # JSON 말고 본문 그대로 받기
+    if r.status_code != 200:
+        return []                                                          # README를 못 읽어도 나머지는 그대로 등록
+    m = re.search(r"###\s*분류\s*\n(.*?)(?:\n###|\Z)", r.text, re.S)       # "### 분류" 다음부터 다음 "###" 전까지
+    if not m:
+        return []
+    return [t.strip() for t in m.group(1).replace("\n", ",").split(",") if t.strip()]  # "스택, 구현" → ["스택", "구현"]
+
+
 def main():
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
         event = json.load(f)                                         # 푸시 이벤트 전체 JSON (커밋 목록 포함)
@@ -62,6 +76,8 @@ def main():
         problem_url = (f"https://www.acmicpc.net/problem/{number}" if platform == "백준"
                        else f"https://school.programmers.co.kr/learn/courses/30/lessons/{number}")
         code_url = f"https://github.com/{REPO}/blob/{commit['id']}/{requests.utils.quote(path)}"  # 커밋 시점 코드 링크
+        readme = os.path.dirname(path) + "/README.md"                     # 코드와 같은 폴더의 README.md
+        tags = read_tags(readme, commit["id"])                            # 예: ["스택", "자료 구조"]
 
         page = {
             "parent": {"database_id": DATABASE_ID},
@@ -76,6 +92,7 @@ def main():
                 "코드": {"url": code_url},                                    # 깃허브 코드 페이지
                 "시간": {"rich_text": [{"text": {"content": m["time"]}}]},    # "252 ms"
                 "메모리": {"rich_text": [{"text": {"content": m["mem"]}}]},   # "47472 KB"
+                "분류": {"multi_select": [{"name": t} for t in tags]},        # [{"name": "스택"}, {"name": "자료 구조"}]
             },
         }
         r = requests.post("https://api.notion.com/v1/pages", headers=HEADERS, json=page)
